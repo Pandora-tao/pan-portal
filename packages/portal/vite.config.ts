@@ -24,6 +24,7 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
       },
+      '/codex': { target: 'http://127.0.0.1:5178', changeOrigin: true, ws: true },
       '/profile': {
         target: 'http://127.0.0.1:5176',
         changeOrigin: true,

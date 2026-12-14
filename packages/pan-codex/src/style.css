@@ -1,0 +1,102 @@
+* { box-sizing:border-box }
+body { margin:0 }
+.shell {
+  --page:#fff; --panel:#f7f7f8; --ink:#15161a; --sub:#60646e; --line:#dedfe4; --accent:#002fa7;
+  display:grid; grid-template-rows:62px minmax(0,1fr); height:100dvh; color:var(--ink)!important;
+  background:var(--page); font:15px/1.6 'Helvetica Neue',Helvetica,'PingFang SC',sans-serif!important;
+  font-variant-numeric:tabular-nums; overflow:hidden;
+}
+.shell.dark { --page:#141518; --panel:#1d1e23; --ink:#f7f7f8; --sub:#b8bbc5; --line:#35373f; --accent:#9ebaff; color-scheme:dark }
+header,.settings,.actions,.line,.session,.search,.settings label,button,a,small {
+  display:flex; gap:8px; align-items:center
+}
+header { border-bottom:1px solid var(--line); padding:0 22px; gap:20px }
+a,button,select,input,textarea { font:inherit; color:inherit; border:0; background:none; min-width:0 }
+button,a,select { cursor:pointer; text-decoration:none; padding:8px; font-size:14px; transition:background .15s }
+button:hover,a:hover { color:var(--accent); background:var(--panel) }
+button:disabled { cursor:default; opacity:.48 }
+svg { width:17px; height:17px; flex:none }
+.brand { padding:0; font-weight:700; font-size:21px; letter-spacing:-.8px; margin-right:auto }
+.brand svg,.mark { background:#002fa7; color:white; padding:5px; width:30px; height:30px }
+.status { font-size:13px; color:var(--sub) }
+.status::before { content:''; display:inline-block; width:8px; height:8px; background:var(--sub); border-radius:50%; margin-right:7px }
+.online::before { background:var(--accent) }
+.primary,.primary:hover { color:white; background:#002fa7; padding:10px 16px; justify-content:center }
+.primary:hover { background:#1747c2 }
+.gate { display:grid; place-items:center; padding:24px; overflow:auto }
+.gate form { width:min(100%,365px); display:grid; gap:18px }
+.gate input { border:1px solid var(--line); padding:12px 18px; font-size:16px; width:100% }
+.gate small { margin:0 }
+.gate a { padding-left:0 }
+h1 { font-size:32px; letter-spacing:-1px; margin:0 }
+.mark { height:48px; width:48px; padding:9px }
+.workspace { display:grid; grid-template-columns:268px minmax(0,1fr); position:relative; min-height:0 }
+aside { display:flex; flex-direction:column; background:var(--panel); padding:20px 14px; border-right:1px solid var(--line); gap:8px; min-height:0 }
+.search { border-bottom:1px solid var(--line); padding:10px; color:var(--sub) }
+nav { flex:1; overflow:auto }
+small { color:var(--sub); font-size:12px; margin:16px 0 7px }
+nav small { margin-left:9px }
+.session { gap:0; border-left:3px solid transparent }
+.session button:first-child { flex:1 }
+.session span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.session.active { border-color:var(--accent); color:var(--accent); background:var(--page) }
+.session svg { color:var(--sub); width:14px }
+.desk { display:grid; grid-template-rows:auto minmax(0,1fr) auto; min-height:0; min-width:0; grid-template-columns:minmax(0,1fr) }
+.settings { padding:6px 22px; border-bottom:1px solid var(--line); flex-wrap:wrap }
+.settings label { margin-left:auto; color:var(--sub); min-width:0 }
+.settings select { text-overflow:ellipsis; max-width:100% }
+.feed { overflow:auto; padding:0 20px; overscroll-behavior:contain }
+.intro,article,footer { width:min(100%,810px); margin:auto; overflow-wrap:anywhere }
+.intro { padding-top:clamp(45px,19vh,240px) }
+.intro h1 { margin-top:20px; font-size:clamp(32px,4vw,54px); letter-spacing:-.04em }
+.intro p { color:var(--sub) }
+article { padding:18px 0 30px; border-bottom:1px solid var(--line) }
+.question p { white-space:pre-wrap; font-weight:500; padding:12px 18px; background:var(--panel); border-left:3px solid var(--accent) }
+.line { justify-content:space-between }
+.answer>button { color:var(--sub) }
+.markdown { font-size:16px; line-height:1.78 }
+.markdown p { margin:.55em 0 }
+.markdown a { display:inline; padding:0; text-decoration:underline; color:var(--accent); font-size:inherit }
+.markdown h1 { font-size:24px }
+.markdown blockquote { border-left:2px solid var(--line); margin:10px 0; padding-left:14px }
+.code,.table,pre { overflow:auto; max-width:100% }
+.code,code,pre { background:var(--panel); font:14px/1.65 Menlo,monospace; padding:3px 6px }
+.code .line { padding:4px 10px; border-bottom:1px solid var(--line) }
+.syntax { color:var(--accent); font-weight:600 }
+table { border-collapse:collapse }
+th,td { border:1px solid var(--line); padding:7px 12px; text-align:left }
+details { border-left:1px solid var(--line); padding:6px 16px; color:var(--sub); font-size:13px }
+summary { cursor:pointer }
+.approval { border:1px solid var(--accent); padding:16px; margin-top:12px }
+.approval button { display:inline-flex; margin-right:10px }
+.approval pre { white-space:pre-wrap }
+footer { padding:12px 20px max(20px,env(safe-area-inset-bottom)); width:min(100%,850px) }
+.composer { border:1px solid var(--line); padding:12px; background:var(--page) }
+.composer:focus-within { border-color:var(--accent) }
+textarea { width:100%; resize:vertical; max-height:30vh; font-size:16px; outline:none; padding:6px }
+.actions .primary { margin-left:auto }
+[role=alert] { color:var(--accent); padding:8px 0 }
+.mobile,.mask { display:none }
+@media(max-width:800px) {
+  .workspace { grid-template-columns:minmax(0,1fr) }
+  header { gap:8px; padding:0 10px }
+  .brand { font-size:18px }
+  .status { font-size:11px }
+  .mobile,.mask { display:flex }
+  .mask { position:absolute; inset:0; background:#0005!important; z-index:1 }
+  aside { display:none }
+  aside.drawer { display:flex; position:absolute; inset:0 auto 0 0; width:min(88vw,300px); z-index:2 }
+  .settings { padding:5px 12px; gap:2px }
+  .settings select { font-size:13px; padding:4px }
+  .settings label { width:100% }
+  .feed { padding:0 16px }
+  footer { padding:8px 10px max(10px,env(safe-area-inset-bottom)) }
+  .actions { gap:2px }
+  .composer { padding:6px }
+  textarea { height:66px }
+}
+
+.sources { border-bottom:1px solid var(--line) }
+.sources .chosen { color:var(--accent); border-bottom:2px solid currentColor }
+.session b { color:var(--sub); font-size:11px; font-weight:500; margin-left:auto }
+.notice { margin:0 0 8px; color:var(--accent) }

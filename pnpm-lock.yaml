@@ -76,6 +76,8 @@ importers:
 
   packages/pan-chat: {}
 
+  packages/pan-codex: {}
+
   packages/portal: {}
 
 packages:

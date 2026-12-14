@@ -30,7 +30,24 @@ const profileRoute = import.meta.env.VITE_PROFILE_ROUTE ?? '/profile/'
 
 const { entitlements, loadEntitlements, ackGuide } = useFeatureEntitlements()
 
+const currentUser = ref<UserInfo | null>(null)
+
+const codexAllowed = ref(false)
+watch(currentUser, async (user, _, cleanup) => {
+  codexAllowed.value = false
+  if (!user) return
+  const controller = new AbortController()
+  cleanup(() => controller.abort())
+  try {
+    const response = await fetch('/api/codex/auth/status', {
+      headers: { 'X-Pan-Codex': '1' }, signal: controller.signal,
+    })
+    if (!controller.signal.aborted) codexAllowed.value = response.ok
+  } catch { /* 可选应用不可用时隐藏入口 */ }
+})
+
 const apps = computed<PortalApp[]>(() => [
+  ...(codexAllowed.value ? [{ id: 'codex', name: 'Pan Codex', href: '/codex/' }] : []),
   ...(isFeatureUnlocked(entitlements.value, LUCKY_DRAW_FEATURE_KEY)
     ? [
         {
@@ -52,7 +69,6 @@ const isGuideOpen = ref(false)
 const pendingRoute = ref<string | null>(null)
 const showPassword = ref(false)
 const authError = ref('')
-const currentUser = ref<UserInfo | null>(null)
 const isIdentityOpen = ref(false)
 const isIdentitySubmitting = ref(false)
 const identityName = ref('')
@@ -239,7 +255,7 @@ async function submitAuth() {
 function getRequestedNextRoute(): string | null {
   const params = new URLSearchParams(window.location.search)
   const nextRoute = params.get('next')
-  const allowedRoutes = new Set([chatRoute, luckyDrawRoute, profileRoute])
+  const allowedRoutes = new Set([chatRoute, luckyDrawRoute, profileRoute, '/codex/'])
   return nextRoute && allowedRoutes.has(nextRoute) && nextRoute.startsWith('/') && !nextRoute.startsWith('//')
     ? nextRoute
     : null

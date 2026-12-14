@@ -12,6 +12,7 @@
     "dev:admin": "pnpm --filter @dragon-boat/admin dev",
     "dev:profile": "pnpm --filter @dragon-boat/profile dev",
     "dev:people": "pnpm --filter @dragon-boat/people dev",
+    "dev:codex": "pnpm --filter @dragon-boat/pan-codex dev",
     "dev:all": "pnpm -r --parallel dev",
     "type-check": "pnpm -r type-check",
     "build": "pnpm -r build",

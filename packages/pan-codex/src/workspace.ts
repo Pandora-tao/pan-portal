@@ -1,7 +1,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 interface Page<T> {items:T[]; cursor:string|null}
-interface Session { local?:boolean; id:string; title:string; root:string; archived:boolean; updated_at:string }
+interface Session { local?:boolean; selectable?:boolean; id:string; title:string; root:string; archived:boolean; updated_at:string }
 interface Model { id:string; name:string; effort:string; efforts:string[] }
 interface Row {
   at?:string; kind:string; text:string; seq:number; item?:string; duration?:number; status?:string
@@ -26,7 +26,15 @@ export function useWorkspace() {
   const model = ref('')
   const selected = computed(() => models.value.find(m => m.id===model.value))
   const effort = ref('')
-  watch(selected, item => { effort.value = item?.effort || '' })
+  watch(selected, item => {
+    if (!item) return
+    localStorage.codexModel = item.id
+    const saved = localStorage.getItem('codexDepth.'+item.id)
+    effort.value = saved && item.efforts.includes(saved) ? saved : item.effort
+  })
+  watch(effort, value => {
+    if (selected.value?.efforts.includes(value)) localStorage.setItem('codexDepth.'+model.value,value)
+  })
   const roots = ref<string[]>([])
   const root = ref('')
   const online = ref(false)
@@ -34,14 +42,28 @@ export function useWorkspace() {
   const archived = ref(false)
   const search = ref('')
   const localSessions = ref<Session[]>([])
-  const localOnly = ref(false)
+
   const loadingHistory = ref(false)
   const older = ref<string|null>(null)
   let loadedAt = 0
-  const filtered = computed(() => [...(localOnly.value ? [] : sessions.value), ...localSessions.value]
+  const filtered = computed(() => [...sessions.value, ...localSessions.value]
     .sort((a,b) => Date.parse(b.updated_at)-Date.parse(a.updated_at))
     .filter(s => s.archived===archived.value &&
-    s.title.toLowerCase().includes(search.value.toLowerCase())))
+    (s.title+' '+s.root).toLowerCase().includes(search.value.trim().toLowerCase())))
+  const projects = computed(()=>{
+    const groups=new Map<string,Session[]>()
+    for(const session of filtered.value) {
+      const path=session.root || ''
+      if(!groups.has(path)) groups.set(path,[])
+      groups.get(path)!.push(session)
+    }
+    return [...groups].map(([path,items])=>({path,items,selectable:items.some(s=>s.local?s.selectable:!!path)}))
+  })
+  const recent=computed(()=>[...new Set([...sessions.value,...localSessions.value]
+    .filter(s=>s.root && !s.archived && (!s.local || s.selectable))
+    .sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at)).map(s=>s.root))])
+  const drafts=new Map<string,string>()
+  const draftKey=()=>current.value?.id || 'new:'+root.value
   const tasks = ref<Task[]>([])
   const running = computed(() => tasks.value.find(t => t.state==='running'))
   const draft = ref('')
@@ -54,6 +76,13 @@ export function useWorkspace() {
   let polling = false
 
   function reset() {
+    if (current.value) {
+      if (draft.value) drafts.set(draftKey(),draft.value)
+      else drafts.delete(draftKey())
+    }
+    root.value=roots.value[0] || ''
+    archived.value=false
+    search.value=''
     abort.abort()
     abort = new AbortController()
     older.value = null
@@ -74,6 +103,11 @@ export function useWorkspace() {
 
   function lock() {
     reset()
+    drafts.clear()
+    models.value=[]
+    online.value=false
+    roots.value=[]
+    root.value=''
     sessions.value = []
     localSessions.value = []
     loadedAt = 0
@@ -92,14 +126,13 @@ export function useWorkspace() {
   async function request(path:string, data?:unknown, method=data?'POST':'GET', extra:Record<string,string>={}, signal?:AbortSignal) {
     const sent = token
     const response = await fetch('/api/codex/'+path, {
-      method, headers:{...headers,...extra,...(sent ? {'X-Pan-Codex-Token':sent} : {})}, body:JSON.stringify(data), signal, cache:'no-store',
+      method, credentials:'omit', headers:{...headers,...extra,...(sent ? {'X-Pan-Codex-Token':sent} : {})}, body:JSON.stringify(data), signal, cache:'no-store',
     })
     if (sent!==token) throw new Error('登录状态已更新')
     if (response.status===401 || (response.status===403 && path!=='auth/verify')) {
       remember('')
       lock()
-      if (response.status===401) location.replace('/?login=1&next=/codex/')
-      else if (path==='auth/status') phase.value = 'denied'
+      if (path==='auth/session') phase.value = 'denied'
     }
     if (!response.ok) {
       const result = await response.json().catch(()=>({}))
@@ -221,10 +254,14 @@ export function useWorkspace() {
   }
 
   async function open(s:Session) {
+    const query=search.value
     reset()
+    search.value=query
     current.value = s
+    archived.value=s.archived
+    draft.value=drafts.get(draftKey()) || ''
     if (s.local) {
-      root.value = roots.value[0] || ''
+      root.value = s.selectable ? s.root : ''
       await readLocal()
     } else {
       root.value = s.root
@@ -239,9 +276,9 @@ export function useWorkspace() {
       online.value = (await api<{online:boolean}>('status')).online
       if (online.value && !models.value.length) {
         roots.value = await api<string[]>('workspaces')
-        root.value ||= roots.value[0] || ''
+        if(!current.value) root.value ||= roots.value[0] || ''
         models.value = await api<Model[]>('models')
-        model.value = models.value[0]?.id || ''
+        model.value = models.value.find(m=>m.id===localStorage.codexModel)?.id || models.value[0]?.id || ''
       }
       await refresh()
       if (online.value && Date.now()-loadedAt>60000) void loadLocal()
@@ -260,7 +297,7 @@ export function useWorkspace() {
         const result = await api<{token:string}>('auth/verify',{password:input})
         remember(result.token)
       }
-      const result = await api<{verified:boolean}>('auth/status')
+      const result = await api<{verified:boolean}>('auth/session')
       if (!result.verified) {
         remember('')
         lock()
@@ -295,16 +332,17 @@ export function useWorkspace() {
   }
 
   async function send() {
-    if (busy.value || running.value || !draft.value.trim() || !online.value || !model.value) return
+    if (!root.value || busy.value || running.value || !draft.value.trim() || !online.value || !model.value) return
     busy.value=true
     await act(async()=>{
       if (!current.value || current.value.local) {
         const source=current.value?.id
         const title=source ? ('续聊 · '+current.value!.title).slice(0,96) : draft.value.trim().slice(0,48)
         const {id} = await api<{id:string}>('sessions',{title,root:root.value,source})
+        drafts.delete(draftKey())
         tasks.value=[]
         older.value=null
-        localOnly.value=false
+
         search.value=''
         current.value={id,title,root:root.value,archived:false,updated_at:new Date().toISOString()}
         archived.value=false
@@ -313,6 +351,7 @@ export function useWorkspace() {
       const data={requestId:crypto.randomUUID(),text:draft.value,files:attachments.value,model:model.value,effort:effort.value}
       try {
         await api('sessions/'+id+'/messages',data)
+        drafts.delete(draftKey())
         draft.value=''
         attachments.value=[]
       } finally {
@@ -327,7 +366,11 @@ export function useWorkspace() {
     const input=event.target as HTMLInputElement
     const file=input.files?.[0]
     input.value=''
-    if (!file) return
+    if (file) await attach(file)
+  }
+
+  async function attach(file:File) {
+    if (!root.value || busy.value || !online.value || attachments.value.length>=10) return
     busy.value=true
     await act(async()=>{
       if (file.size>8388608) throw Error('单个附件最大 8 MB')
@@ -366,6 +409,6 @@ export function useWorkspace() {
     document.addEventListener('visibilitychange',check)
   })
   onUnmounted(()=>{window.removeEventListener('storage',onStorage);abort.abort();clearInterval(timer);document.removeEventListener('visibilitychange',check)})
-  return {loadLocal,localOnly,loadingHistory,readLocal,older,phase,error,password,signingIn,login,logout,sessions,current,models,model,selected,effort,roots,root,online,drawer,
-    archived,search,filtered,tasks,running,draft,attachments,busy,feed,now,reset,open,edit,send,upload,download,command}
+  return {api,loadLocal,projects,recent,loadingHistory,readLocal,older,phase,error,password,signingIn,login,logout,sessions,current,models,model,selected,effort,roots,root,online,drawer,
+    archived,search,filtered,tasks,running,draft,attachments,busy,feed,now,reset,open,edit,send,upload,attach,download,command}
 }

@@ -30,7 +30,7 @@ svg { width:17px; height:17px; flex:none }
 .gate a { padding-left:0 }
 h1 { font-size:32px; letter-spacing:-1px; margin:0 }
 .mark { height:48px; width:48px; padding:9px }
-.workspace { display:grid; grid-template-columns:268px minmax(0,1fr); position:relative; min-height:0 }
+.workspace { display:grid; grid-template-columns:300px minmax(0,1fr); position:relative; min-height:0 }
 aside { display:flex; flex-direction:column; background:var(--panel); padding:20px 14px; border-right:1px solid var(--line); gap:8px; min-height:0 }
 .search { border-bottom:1px solid var(--line); padding:10px; color:var(--sub) }
 nav { flex:1; overflow:auto }
@@ -97,6 +97,49 @@ textarea { width:100%; resize:vertical; max-height:30vh; font-size:16px; outline
 }
 
 .sources { border-bottom:1px solid var(--line) }
-.sources .chosen { color:var(--accent); border-bottom:2px solid currentColor }
 .session b { color:var(--sub); font-size:11px; font-weight:500; margin-left:auto }
 .notice { margin:0 0 8px; color:var(--accent) }
+
+.composer,.quota { position:relative }
+.actions { flex-wrap:wrap; gap:3px }
+.quota summary { font-size:13px; color:var(--accent); cursor:pointer }
+.quota section,.palette {
+  position:absolute; z-index:5; background:var(--page); border:1px solid var(--line);
+  box-shadow:0 8px 25px #0002; overflow:auto; overscroll-behavior:contain; max-height:36dvh
+}
+.quota section { top:100%; right:0; padding:12px; width: min(300px,90vw); font-size:14px }
+.quota progress { display:block; width:100%; accent-color:var(--accent) }
+.quota section div { margin-bottom:10px }
+.palette { bottom:100%; left:-1px; right:-1px; padding:0 10px 8px }
+.palette .line { justify-content:space-between; position:sticky; top:0; background:var(--page); border-bottom:1px solid var(--line) }
+.palette>button { display:grid; text-align:left; width:100%; gap:2px; overflow-wrap:anywhere }
+.palette span { font-size:12px; color:var(--sub); line-height:1.4 }
+.palette .chosen,.palette>button:hover { background:var(--panel); color:var(--accent) }
+@media(max-width:760px) {
+  .quota { width:100% }
+  .quota section { left:0 }
+  .actions button { padding:6px; font-size:13px; gap:3px }
+}
+.sources { font-size:13px; color:var(--sub); padding-left:9px }
+.group { margin:4px 0 12px }
+.group button { border-radius:7px; padding:6px; gap:6px }
+.group button:hover,.session:hover { background:var(--page) }
+.project { flex:1; font-weight:600 }
+.project span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.project b,.session b { margin-left:auto; color:var(--sub); font-size:11px; font-weight:400; white-space:nowrap }
+.project svg:first-child { width:13px }
+.session { padding-left:16px; border-radius:5px; margin:2px 0 }
+.session button:first-child { font-size:13px }
+.more { color:var(--sub); font-size:12px; margin-left:18px }
+.suggestions { display:flex; flex-wrap:wrap; gap:8px }
+.suggestions button { padding:8px 12px; border:1px solid var(--line); border-radius:18px }
+.added { background:#19a74c24 }
+.removed { background:#e1454529 }
+.rotate { animation:turn 1.2s linear infinite }
+@keyframes turn { to { transform:rotate(360deg) } }
+.composer,.primary,.gate input { border-radius:12px }
+@media(max-width:800px) {
+  .intro { padding-top:20px }
+  .intro h1 { font-size:26px }
+  .settings .location { margin-left:0 }
+}

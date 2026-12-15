@@ -4,6 +4,7 @@ type Read = <T>(path:string)=>Promise<T>
 interface Choice { name:string; detail:string; server?:boolean }
 interface Limit { name:string; window:number|null; remaining:number; reset:number|null }
 const commands = [
+  {name:'/review',detail:'查看 Git 差异和文件'},
   {name:'/new',detail:'开始新对话，清空草稿'},
   {name:'/skills',detail:'选择技能'},
   {name:'/files',detail:'引用文件或目录'},
@@ -110,6 +111,7 @@ export function usePalette(api:Read, root:Ref<string>, draft:Ref<string>, reset:
       const next=target[row.name]
       if (next) void nextTick(()=>show(next,'',start,start))
       else if (row.name==='/status') void quota()
+      else if(row.name==='/review') document.getElementById('review')?.click()
       else if (row.name==='/new') {
         if ((!draft.value && !document.querySelector('.composer .attachment')) || confirm('清空当前草稿并新建对话？')) reset()
       } else document.getElementById(row.name.slice(1))?.focus()

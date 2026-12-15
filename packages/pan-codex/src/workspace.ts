@@ -46,8 +46,14 @@ export function useWorkspace() {
   const loadingHistory = ref(false)
   const older = ref<string|null>(null)
   let loadedAt = 0
+  const pins=ref(new Set((localStorage.getItem('codexPins')||'').split(',').filter(Boolean)))
+  function pin(id:string) {
+    if(pins.value.has(id)) pins.value.delete(id)
+    else pins.value.add(id)
+    localStorage.setItem('codexPins',[...pins.value].join(','))
+  }
   const filtered = computed(() => [...sessions.value, ...localSessions.value]
-    .sort((a,b) => Date.parse(b.updated_at)-Date.parse(a.updated_at))
+    .sort((a,b) => Number(pins.value.has(b.id))-Number(pins.value.has(a.id)) || Date.parse(b.updated_at)-Date.parse(a.updated_at))
     .filter(s => s.archived===archived.value &&
     (s.title+' '+s.root).toLowerCase().includes(search.value.trim().toLowerCase())))
   const projects = computed(()=>{
@@ -111,6 +117,8 @@ export function useWorkspace() {
     sessions.value = []
     localSessions.value = []
     loadedAt = 0
+    generation++
+    loadingHistory.value=false
     password.value = ''
     search.value = ''
     phase.value = 'locked'
@@ -157,23 +165,27 @@ export function useWorkspace() {
     sessions.value = await api<Session[]>('sessions')
   }
 
+  let generation=0
+  watch(archived,()=>{void loadLocal()})
   async function loadLocal() {
-    if (loadingHistory.value || !online.value || phase.value!=='ready') return
+    if (!online.value || phase.value!=='ready') return
+    const pageArchive=archived.value
+    const n=++generation
     loadingHistory.value = true
     try {
       const found = new Map<string,Session>()
       let cursor = ''
       do {
-        const page:Page<Session> = await api('local?cursor='+encodeURIComponent(cursor))
-        if (phase.value!=='ready') return
-        for (const s of page.items) found.set(s.id,s)
+        const page:Page<Session> = await api('local?cursor='+encodeURIComponent(cursor)+(pageArchive?'&archived=true':''))
+        if (phase.value!=='ready' || n!==generation) return
+        for (const s of page.items) found.set(s.id,{...s,archived:pageArchive})
         if (cursor===page.cursor) break
         cursor=page.cursor || ''
       } while (cursor)
-      localSessions.value = [...found.values()]
+      localSessions.value = [...localSessions.value.filter(s=>s.archived!==pageArchive && !found.has(s.id)),...found.values()]
       loadedAt=Date.now()
     } catch { if (phase.value==='ready') error.value='本机会话暂时无法加载，请稍后刷新' }
-    finally { loadingHistory.value=false }
+    finally { if(n===generation) loadingHistory.value=false }
   }
 
   async function readLocal() {
@@ -182,7 +194,7 @@ export function useWorkspace() {
     const signal=abort.signal
     busy.value=true
     try {
-      const page=await api<Page<Row>>('local/'+s.id+'?cursor='+encodeURIComponent(older.value || ''))
+      const page=await api<Page<Row>>('local/'+s.id+'?cursor='+encodeURIComponent(older.value || '')+(s.archived?'&archived=true':''))
       if (signal.aborted) return
       const box=feed.value
       const height=box?.scrollHeight || 0
@@ -281,7 +293,7 @@ export function useWorkspace() {
         model.value = models.value.find(m=>m.id===localStorage.codexModel)?.id || models.value[0]?.id || ''
       }
       await refresh()
-      if (online.value && Date.now()-loadedAt>60000) void loadLocal()
+      if (online.value && !loadingHistory.value && Date.now()-loadedAt>60000) void loadLocal()
       await sync()
     } catch(e) { online.value=false; report(e) }
     finally { polling=false }
@@ -318,17 +330,50 @@ export function useWorkspace() {
     finally { remember('') }
   }
 
-  async function edit(s:Session,archive=false) {
-    const title = archive ? s.title : prompt('会话名称',s.title)?.trim()
-    if (!title) return
+  async function remove(s:Session) {
+    if(busy.value || !s.archived || !confirm('永久删除「'+s.title+'」？'+(s.local?'Mac 上的原会话也会删除。':'网页任务和聊天记录将被删除。')+'此操作不可撤销。'))return
+    busy.value=true
     await act(async()=>{
-      await api('sessions/'+s.id,{title,archived:archive?!s.archived:s.archived},'PATCH')
-      if (current.value?.id===s.id) {
-        if (archive) reset()
-        else current.value.title=title
-      }
+      await api((s.local?'local/':'sessions/')+s.id,undefined,'DELETE')
+      if(current.value?.id===s.id){reset();archived.value=true}
+      drafts.delete(s.id)
+      if(pins.value.has(s.id))pin(s.id)
+      localSessions.value=localSessions.value.filter(item=>item.id!==s.id)
       await refresh()
     })
+    busy.value=false
+  }
+
+  async function fork() {
+    const s=current.value
+    if(!s || busy.value || running.value || !root.value || s.archived)return
+    busy.value=true
+    await act(async()=>{
+      const {id}=await api<{id:string}>('sessions',{title:('分支 · '+s.title).slice(0,96),root:root.value,source:s.id})
+      await refresh()
+      const created=sessions.value.find(item=>item.id===id)
+      if(created)await open(created)
+    })
+    busy.value=false
+  }
+
+  async function edit(s:Session,archive=false) {
+    const title = archive ? s.title : prompt('会话名称',s.title)?.trim()
+    if (!title || busy.value) return
+    busy.value=true
+    await act(async()=>{
+      if(s.local) {
+        await api('local/'+s.id,{action:archive?(s.archived?'restore':'archive'):'rename',title,archived:s.archived},'PATCH')
+        localSessions.value=localSessions.value.map(item=>item.id===s.id?{...item,title,archived:archive?!s.archived:s.archived}:item)
+      } else await api('sessions/'+s.id,{title,archived:archive?!s.archived:s.archived},'PATCH')
+      if (current.value?.id===s.id) {
+        if (archive) {reset();archived.value=s.archived}
+        else current.value.title=title
+      }
+      if(s.local) await loadLocal()
+      else await refresh()
+    })
+    busy.value=false
   }
 
   async function send() {
@@ -409,6 +454,6 @@ export function useWorkspace() {
     document.addEventListener('visibilitychange',check)
   })
   onUnmounted(()=>{window.removeEventListener('storage',onStorage);abort.abort();clearInterval(timer);document.removeEventListener('visibilitychange',check)})
-  return {api,loadLocal,projects,recent,loadingHistory,readLocal,older,phase,error,password,signingIn,login,logout,sessions,current,models,model,selected,effort,roots,root,online,drawer,
+  return {api,pins,pin,remove,fork,loadLocal,projects,recent,loadingHistory,readLocal,older,phase,error,password,signingIn,login,logout,sessions,current,models,model,selected,effort,roots,root,online,drawer,
     archived,search,filtered,tasks,running,draft,attachments,busy,feed,now,reset,open,edit,send,upload,attach,download,command}
 }

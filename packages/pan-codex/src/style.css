@@ -23,7 +23,7 @@ svg { width:17px; height:17px; flex:none }
 .online::before { background:var(--accent) }
 .primary,.primary:hover { color:white; background:#002fa7; padding:10px 16px; justify-content:center }
 .primary:hover { background:#1747c2 }
-.gate { display:grid; place-items:center; padding:24px; overflow:auto }
+.gate { background:var(--page); color:var(--ink); padding:26px; border:1px solid var(--line); width:min(440px,94vw) }
 .gate form { width:min(100%,365px); display:grid; gap:18px }
 .gate input { border:1px solid var(--line); padding:12px 18px; font-size:16px; width:100% }
 .gate small { margin:0 }
@@ -60,7 +60,7 @@ article { padding:18px 0 30px; border-bottom:1px solid var(--line) }
 .markdown h1 { font-size:24px }
 .markdown blockquote { border-left:2px solid var(--line); margin:10px 0; padding-left:14px }
 .code,.table,pre { overflow:auto; max-width:100% }
-.code,code,pre { background:var(--panel); font:14px/1.65 Menlo,monospace; padding:3px 6px }
+.code,code,pre { background:var(--panel); font:14px/1.65 Helvetica Neue,Helvetica,sans-serif; padding:3px 6px }
 .code .line { padding:4px 10px; border-bottom:1px solid var(--line) }
 .syntax { color:var(--accent); font-weight:600 }
 table { border-collapse:collapse }
@@ -105,7 +105,7 @@ textarea { width:100%; resize:vertical; max-height:30vh; font-size:16px; outline
 .quota summary { font-size:13px; color:var(--accent); cursor:pointer }
 .quota section,.palette {
   position:absolute; z-index:5; background:var(--page); border:1px solid var(--line);
-  box-shadow:0 8px 25px #0002; overflow:auto; overscroll-behavior:contain; max-height:36dvh
+   overflow:auto; overscroll-behavior:contain; max-height:36dvh
 }
 .quota section { top:100%; right:0; padding:12px; width: min(300px,90vw); font-size:14px }
 .quota progress { display:block; width:100%; accent-color:var(--accent) }
@@ -122,24 +122,106 @@ textarea { width:100%; resize:vertical; max-height:30vh; font-size:16px; outline
 }
 .sources { font-size:13px; color:var(--sub); padding-left:9px }
 .group { margin:4px 0 12px }
-.group button { border-radius:7px; padding:6px; gap:6px }
+.group button { border-radius:0; padding:6px; gap:6px }
 .group button:hover,.session:hover { background:var(--page) }
 .project { flex:1; font-weight:600 }
 .project span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .project b,.session b { margin-left:auto; color:var(--sub); font-size:11px; font-weight:400; white-space:nowrap }
 .project svg:first-child { width:13px }
-.session { padding-left:16px; border-radius:5px; margin:2px 0 }
+.session { padding-left:16px; border-radius:0; margin:2px 0 }
 .session button:first-child { font-size:13px }
 .more { color:var(--sub); font-size:12px; margin-left:18px }
 .suggestions { display:flex; flex-wrap:wrap; gap:8px }
-.suggestions button { padding:8px 12px; border:1px solid var(--line); border-radius:18px }
-.added { background:#19a74c24 }
-.removed { background:#e1454529 }
+.suggestions button { padding:8px 12px; border:1px solid var(--line); border-radius:0 }
+.added { background:color-mix(in srgb,var(--accent) 12%,transparent) }
+.removed { background:color-mix(in srgb,var(--sub) 14%,transparent) }
 .rotate { animation:turn 1.2s linear infinite }
 @keyframes turn { to { transform:rotate(360deg) } }
-.composer,.primary,.gate input { border-radius:12px }
+.composer,.primary,.gate input { border-radius:0 }
 @media(max-width:800px) {
   .intro { padding-top:20px }
   .intro h1 { font-size:26px }
   .settings .location { margin-left:0 }
 }
+
+/* Project index, reading column and repository inspection */
+.shell { grid-template-rows:58px minmax(0,1fr); letter-spacing:-.012em }
+header { padding:0 20px; gap:14px }
+.brand { font-size:22px; gap:12px }
+.brand svg { width:32px; height:32px }
+.gate::backdrop { background:#0006 }
+.gate>button { margin-left:auto }
+.gate form { width:100%; padding:0; border:none }
+.workspace { grid-template-columns:clamp(260px,22vw,334px) minmax(0,1fr) }
+aside { padding:18px 14px 12px; gap:6px }
+aside>.primary { justify-content:flex-start; gap:12px }
+.search input { flex:1 }
+.group .project { width:100%; font-size:14px }
+.session.active { background:var(--accent); color:var(--page) }
+.session.active :is(button,b,svg) { color:inherit; background:transparent }
+.session.active:hover { background:var(--accent) }
+.session button:first-child { text-align:left; padding:8px 6px }
+.sources { color:var(--ink); font-size:14px }
+.sources strong { font-weight:500 }
+.context,.settings { padding:10px 24px; border-bottom:1px solid var(--line); min-height:52px; gap:12px }
+.context strong { color:var(--accent); max-width:38% }
+.context span,.context strong,.active-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.context span { flex:1; font-size:15px }
+.active-title { max-width:24ch; font-size:14px }
+.feed { counter-reset:turn; padding:0 clamp(14px,3vw,62px) }
+article { width:min(100%,880px); padding:26px 0; border:none }
+.question { counter-increment:turn; position:relative; border-top:1px solid var(--line); margin-top:20px; padding:16px 0 0 clamp(54px,6vw,92px) }
+.question::before { content:counter(turn,decimal-leading-zero); position:absolute; left:0; top:14px; color:var(--accent); font-size:clamp(26px,3vw,44px); letter-spacing:-.065em; line-height:1; font-weight:600 }
+.question small { margin:0 0 6px }
+.question p { padding:0; border:none; margin:0; background:none; font-size:18px; font-weight:600; line-height:1.55; overflow-wrap:anywhere }
+.question>button,.question .line button,.answer>button { color:var(--sub); padding:5px 0; font-size:12px }
+.answer { margin:14px 0 30px; padding-left:clamp(54px,6vw,92px) }
+.reader { width:100%; border-top:1px solid var(--line); padding:12px 24px; background:var(--panel) }
+.reader span { color:var(--sub); font-size:14px }
+.intro { padding-top:clamp(42px,15vh,160px) }
+.intro h1 { line-height:1.08; margin:16px 0 28px; font-size:clamp(36px,5vw,72px); font-weight:600 }
+.project-title { font-size:16px; color:var(--accent) }
+.suggestions { gap:0; border-top:1px solid var(--line); flex-direction:column }
+.suggestions button { border:0; border-bottom:1px solid var(--line); padding:13px 0; font-size:16px }
+.composer { border-top:2px solid var(--accent); background:var(--panel) }
+.composer textarea { background:transparent; line-height:1.6 }
+.chosen { color:var(--accent); background:var(--panel) }
+.inspector { display:grid; grid-template-rows:auto auto auto minmax(0,1fr); background:var(--page); border-left:1px solid var(--line); min-height:0; min-width:0 }
+.inspector>div { padding:8px 12px; border-bottom:1px solid var(--line); min-width:0; overflow-wrap:anywhere }
+.inspector strong { margin-right:auto }
+.inspector input { width:100%; padding:6px }
+.tabs { display:flex; flex-wrap:wrap }
+.tabs button { font-size:13px; padding:6px }
+.tabs .chosen { border-bottom:2px solid var(--accent) }
+.codeview { overflow:auto }
+.codeview .source { white-space:pre; width:max-content; min-width:100%; text-align:left; padding:2px 8px; gap:14px; font-size:13px; line-height:1.5 }
+.source b { font-weight:400; color:var(--sub); min-width:4ch; text-align:right }
+.source:disabled { opacity:.82 }
+@media(min-width:1051px) {
+  .inspecting { grid-template-columns:250px minmax(0,1fr) minmax(350px,34vw) }
+  .inspecting .settings { gap:3px; padding:6px 10px }
+  .inspecting .active-title { max-width:100%; width:100% }
+}
+@media(max-width:1050px) {
+  .inspector { position:absolute; inset:0 0 0 auto; width:min(100%,540px); z-index:6 }
+}
+@media(max-width:800px) {
+  .workspace { grid-template-columns:minmax(0,1fr) }
+  .shell { grid-template-rows:52px minmax(0,1fr) }
+  .brand { font-size:17px; gap:6px; white-space:nowrap }
+  .brand svg,header .status { display:none }
+  header { padding:0 8px; gap:3px }
+  .context,.settings { padding:6px 12px; gap:5px }
+  .question { padding:12px 0 0 42px }
+  .question p { font-size:16px }
+  .answer { padding:0 }
+  .active-title { max-width:100%; width:100% }
+  .intro { padding-top:12px }
+  .intro h1 { font-size:32px; margin:8px 0 14px }
+  .reader { padding:10px 14px max(10px,env(safe-area-inset-bottom)) }
+}
+.session { flex-wrap:wrap }
+.session-actions { flex:0 0 100%; display:grid; grid-template-columns:1fr 1fr; background:var(--page); color:var(--ink); border-block:1px solid var(--line); padding-block:5px }
+.session-actions button { padding:7px 4px; font-size:12px }
+.session-actions button:hover { background:var(--panel); color:var(--accent) }
+.settings>button { font-size:13px; padding:5px; gap:4px }

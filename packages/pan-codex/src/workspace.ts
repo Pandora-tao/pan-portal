@@ -10,16 +10,15 @@ interface Row {
 interface Task { id:string; created_at:string; state:string; rows:Row[]; after:number; done:boolean }
 
 const pause = (ms:number) => new Promise(resolve => setTimeout(resolve,ms))
-const tokenKey = 'pan.codex.session'
+const changedKey = 'pan.codex.changed'
 const headers = { Accept:'application/json', 'X-Pan-Codex':'1', 'Content-Type':'application/json' }
 
 export function useWorkspace() {
   const phase = ref<'loading'|'locked'|'denied'|'ready'>('loading')
   const error = ref('')
-  const password = ref('')
   const signingIn = ref(false)
-  let token = ''
-  try { token = localStorage.getItem(tokenKey) || '' } catch { /* 本次页面仍可登录 */ }
+  let sessionVersion=0
+  try { localStorage.removeItem('pan.codex.session') } catch { /* cookies only */ }
   const sessions = ref<Session[]>([])
   const current = ref<Session>()
   const models = ref<Model[]>([])
@@ -99,15 +98,8 @@ export function useWorkspace() {
     drawer.value = false
   }
 
-  function remember(value:string) {
-    token = value
-    try {
-      if (value) localStorage.setItem(tokenKey,value)
-      else localStorage.removeItem(tokenKey)
-    } catch { /* 浏览器禁用本地存储时，仅在当前页面保留令牌 */ }
-  }
-
   function lock() {
+    sessionVersion++
     reset()
     drafts.clear()
     models.value=[]
@@ -119,26 +111,23 @@ export function useWorkspace() {
     loadedAt = 0
     generation++
     loadingHistory.value=false
-    password.value = ''
     search.value = ''
     phase.value = 'locked'
   }
 
   function onStorage(event:StorageEvent) {
-    if (event.key!==tokenKey && event.key!==null) return
-    token = event.newValue || ''
+    if(event.key!==changedKey && event.key!==null)return
     lock()
-    if (token) void login()
+    void login()
   }
 
   async function request(path:string, data?:unknown, method=data?'POST':'GET', extra:Record<string,string>={}, signal?:AbortSignal) {
-    const sent = token
+    const sent = sessionVersion
     const response = await fetch('/api/codex/'+path, {
-      method, credentials:'omit', headers:{...headers,...extra,...(sent ? {'X-Pan-Codex-Token':sent} : {})}, body:JSON.stringify(data), signal, cache:'no-store',
+      method, credentials:'same-origin', headers:{...headers,...extra}, body:JSON.stringify(data), signal, cache:'no-store',
     })
-    if (sent!==token) throw new Error('登录状态已更新')
-    if (response.status===401 || (response.status===403 && path!=='auth/verify')) {
-      remember('')
+    if (sent!==sessionVersion) throw new Error('登录状态已更新')
+    if (response.status===401 || response.status===403) {
       lock()
       if (path==='auth/session') phase.value = 'denied'
     }
@@ -303,15 +292,8 @@ export function useWorkspace() {
     if (signingIn.value) return
     signingIn.value = true
     await act(async()=>{
-      if (password.value) {
-        const input = password.value
-        password.value = ''
-        const result = await api<{token:string}>('auth/verify',{password:input})
-        remember(result.token)
-      }
       const result = await api<{verified:boolean}>('auth/session')
       if (!result.verified) {
-        remember('')
         lock()
         return
       }
@@ -323,11 +305,11 @@ export function useWorkspace() {
 
   async function logout() {
     error.value = ''
-    const revoke = api('auth/logout',{})
-    lock()
-    try { await revoke }
-    catch { error.value = '已退出本机，未能确认服务器撤销状态' }
-    finally { remember('') }
+    try {
+      await api('auth/logout',{})
+      lock()
+      try { localStorage.setItem(changedKey,String(Date.now())) } catch { /* cookies only */ }
+    } catch {error.value='未能确认退出，请重试'}
   }
 
   async function remove(s:Session) {
@@ -454,6 +436,6 @@ export function useWorkspace() {
     document.addEventListener('visibilitychange',check)
   })
   onUnmounted(()=>{window.removeEventListener('storage',onStorage);abort.abort();clearInterval(timer);document.removeEventListener('visibilitychange',check)})
-  return {api,pins,pin,remove,fork,loadLocal,projects,recent,loadingHistory,readLocal,older,phase,error,password,signingIn,login,logout,sessions,current,models,model,selected,effort,roots,root,online,drawer,
+  return {api,pins,pin,remove,fork,loadLocal,projects,recent,loadingHistory,readLocal,older,phase,error,login,logout,sessions,current,models,model,selected,effort,roots,root,online,drawer,
     archived,search,filtered,tasks,running,draft,attachments,busy,feed,now,reset,open,edit,send,upload,attach,download,command}
 }

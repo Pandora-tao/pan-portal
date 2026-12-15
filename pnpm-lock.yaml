@@ -76,9 +76,17 @@ importers:
 
   packages/pan-chat: {}
 
-  packages/pan-codex: {}
+  packages/pan-codex:
+    dependencies:
+      '@simplewebauthn/browser':
+        specifier: 14.2.0
+        version: 14.2.0
+
+  packages/people: {}
 
   packages/portal: {}
+
+  packages/profile: {}
 
 packages:
 
@@ -426,6 +434,9 @@ packages:
     resolution: {integrity: sha512-hPt/bgL5cE+Qp+/TPHBqptcAgPzgj46mPcg/16zNUmbQk0j+mOEQV/+Lqu8QRtDV3Ek95Q6FeFITpuhl6OTsAA==}
     cpu: [x64]
     os: [win32]
+
+  '@simplewebauthn/browser@14.2.0':
+    resolution: {integrity: sha512-NQlI3PqGBCJ6HN/VdEltGWr4fqPawbDftgULgMJKd9H84rcJ/I7u11zXjCz7hBHf3/RlhOhXIeuPJo7jbJhu7w==}
 
   '@types/canvas-confetti@1.9.0':
     resolution: {integrity: sha512-aBGj/dULrimR1XDZLtG9JwxX1b4HPRF6CX9Yfwh3NvstZEm1ZL7RBnel4keCPSqs1ANRu1u2Aoz9R+VmtjYuTg==}
@@ -921,6 +932,8 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.60.3':
     optional: true
+
+  '@simplewebauthn/browser@14.2.0': {}
 
   '@types/canvas-confetti@1.9.0': {}
 

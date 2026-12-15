@@ -8,5 +8,8 @@
     "type-check": "vue-tsc --noEmit -p tsconfig.app.json",
     "build": "vue-tsc --noEmit -p tsconfig.app.json && vite build",
     "preview": "vite preview"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "14.2.0"
   }
 }

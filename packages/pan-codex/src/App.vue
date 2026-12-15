@@ -4,6 +4,7 @@ import { NConfigProvider, NSpin, darkTheme } from 'naive-ui'
 import { ChevronDown, ChevronRight, Terminal, ArrowUp, Square, PanelLeft, Plus, Pencil, Archive, ArchiveRestore,
   Ellipsis, Pin, Trash2, Link, GitFork, GitBranch, Moon, Sun, Paperclip, Download, Copy, Check, ArrowLeft, X, ShieldCheck, LogOut, RefreshCw, Folder, Search, RotateCcw } from 'lucide-vue-next'
 import { depths, usePalette } from './palette'
+import PasskeyDialog from './PasskeyDialog.vue'
 import Library from './Library.vue'
 import Inspector from './Inspector.vue'
 import FolderPicker from './FolderPicker.vue'
@@ -11,7 +12,7 @@ import TurnIndex from './TurnIndex.vue'
 import Markdown from './Markdown.vue'
 import { useWorkspace } from './workspace'
 
-const {api,pins,pin,remove,fork,loadLocal,projects,recent,loadingHistory,readLocal,older,phase,error,password,signingIn,login,logout,current,models,model,selected,effort,roots,root,online,drawer,
+const {api,pins,pin,remove,fork,loadLocal,projects,recent,loadingHistory,readLocal,older,phase,error,login,logout,current,models,model,selected,effort,roots,root,online,drawer,
   archived,search,filtered,tasks,running,draft,attachments,busy,feed,now,reset,open,edit,send,upload,attach,download,command} = useWorkspace()
 const {toolFilter,input:editor,kind,choices,index,hint,limits,quotaState,quota,menu,detect,keys,pick,close} =
   usePalette(api,root,draft,reset,computed(()=>online.value && phase.value==='ready'),computed(()=>!!running.value))
@@ -22,7 +23,13 @@ function duration(mins:number|null) {
 }
 const dark = ref(localStorage.codexTheme ? localStorage.codexTheme==='dark' : matchMedia('(prefers-color-scheme: dark)').matches)
 watch(dark,v=>localStorage.codexTheme=v?'dark':'light')
-const unlock=ref<HTMLDialogElement>()
+const unlock=ref<InstanceType<typeof PasskeyDialog>>()
+const intent=/^#(approve|enroll)\//.test(location.hash)?location.hash:''
+if(intent)history.replaceState(null,'',location.pathname+location.search)
+function signedIn() {
+  try { localStorage.setItem('pan.codex.changed',String(Date.now())) } catch { /* cookies only */ }
+  void login()
+}
 const inspector=ref(false)
 const guests=ref<boolean>()
 const pendingArchive=ref(location.hash.startsWith('#archive/'))
@@ -53,7 +60,7 @@ function ask(id?:string,inArchive=false) {
   pending.value=id || ''
   drawer.value=false
   error.value=''
-  unlock.value?.showModal()
+  void unlock.value?.open()
 }
 async function toggleGuests() {
   if(guests.value===undefined)return
@@ -69,7 +76,6 @@ watch(phase,async value=>{
   drawer.value=false
   if(value!=='ready'){guests.value=undefined;return}
   if(pending.value)archived.value=pendingArchive.value
-  unlock.value?.close()
   try { guests.value=(await api<{enabled:boolean}>('library/access')).enabled }
   catch { error.value='无法读取游客权限' }
 })
@@ -168,21 +174,7 @@ function enter(e:KeyboardEvent) {
       <button v-else @click="ask()"><ShieldCheck/>解锁编辑</button>
       <button :title="dark?'浅色模式':'深色模式'" @click="dark=!dark"><Sun v-if="dark"/><Moon v-else/></button>
     </header>
-    <dialog ref="unlock" class="gate" @close="password=''">
-      <button aria-label="关闭" @click="unlock?.close()"><X/></button>
-      <form @submit.prevent="login">
-        <ShieldCheck class="mark"/>
-        <h1>{{ phase==='denied'?'工作台暂不可用':phase==='loading'?'正在检查工作台凭证':'解锁工作台' }}</h1>
-        <template v-if="phase==='locked'">
-          <label for="password">Pan Codex 工作台密码</label>
-          <input id="password" v-model="password" type="password" maxlength="128" autocomplete="current-password" required autofocus placeholder="请输入工作台密码"/>
-          <button class="primary" :disabled="signingIn || !password">{{ signingIn?'正在验证':'进入工作台' }} <ArrowUp/></button>
-          <small>此浏览器最多记住 30 天。退出编辑可清除登录状态。</small>
-        </template>
-        <button v-if="phase==='loading' && error">重试</button>
-        <p v-if="error" role="alert">{{ error }}</p>
-      </form>
-    </dialog>
+    <PasskeyDialog ref="unlock" :intent="intent" @login="signedIn" @logout="logout"/>
     <Library v-if="phase!=='ready'" :drawer="drawer" @close="drawer=false" @unlock="ask"/>
     <main v-else class="workspace" :class="{inspecting:inspector && root}">
       <button v-if="drawer" class="mask" aria-label="关闭会话列表" @click="drawer=false"></button>
@@ -222,6 +214,7 @@ function enter(e:KeyboardEvent) {
           <small v-if="!filtered.length && !loadingHistory">{{ search?'没有匹配的对话':archived?'暂无归档':'暂无历史对话' }}</small>
         </nav>
         <button :disabled="guests===undefined" @click="toggleGuests"><ShieldCheck/>{{ guests===undefined?'检查游客权限':guests?'关闭游客访问':'开启游客访问' }}</button>
+        <button @click="unlock?.open('devices')"><ShieldCheck/>登录设备</button>
         <button @click="logout"><LogOut/>退出编辑</button>
         <button @click="archived=!archived;search=''"><Archive/>{{ archived?'返回项目':'已归档' }}</button>
         <a href="/"><ArrowLeft/>返回门户</a>
